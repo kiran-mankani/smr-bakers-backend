@@ -53,6 +53,17 @@ export const verifyOtpValidator = [email(), otp()];
 
 export const emailOnlyValidator = [email()];
 
+export const verifyLoginCodeValidator = [
+  email(),
+  otp(),
+  body("name")
+    .optional({ values: "falsy" })
+    .isString()
+    .trim()
+    .isLength({ min: 2, max: 50 })
+    .withMessage("Name must be between 2 and 50 characters"),
+];
+
 export const resetPasswordValidator = [
   email(),
   otp(),

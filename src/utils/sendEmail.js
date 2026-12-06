@@ -167,5 +167,33 @@ export const sendResetPasswordOtpEmail = async (to, otp) => {
   });
 };
 
+// ============================================================
+// Password-less sign-in code (customers)
+// ============================================================
+export const sendLoginCodeEmail = async (to, otp) => {
+  const html = baseTemplate(
+    "Your sign-in code",
+    `
+      <h2 style="margin:0 0 8px;font-size:22px;color:#0f172a;">
+        Your sign-in code
+      </h2>
+      <p style="margin:0 0 4px;font-size:14px;color:#475569;line-height:1.5;">
+        Enter this code in the app to sign in. No password needed.
+      </p>
+      ${otpBox(otp)}
+      <p style="margin:0;font-size:13px;color:#64748b;text-align:center;">
+        This code is valid for <strong>10 minutes</strong>.
+        If you didn't try to sign in, you can ignore this email.
+      </p>
+    `
+  );
+
+  return sendEmail({
+    to,
+    subject: `${otp} is your ${env.STORE_NAME} sign-in code`,
+    html,
+  });
+};
+
 export { verifyEmailConfig };
 export default sendEmail;

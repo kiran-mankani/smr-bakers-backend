@@ -1,9 +1,10 @@
 import { OAuth2Client } from "google-auth-library";
 import User from "../models/User.js";
+import EmailLoginCode from "../models/EmailLoginCode.js";
 import ApiError from "../utils/ApiError.js";
 import env from "../config/env.js";
 import { generateOtp, hashOtp, getOtpExpiry, OTP_MAX_ATTEMPTS } from "../utils/generateOtp.js";
-import { sendVerificationOtpEmail, sendResetPasswordOtpEmail } from "../utils/sendEmail.js";
+import { sendVerificationOtpEmail, sendResetPasswordOtpEmail, sendLoginCodeEmail } from "../utils/sendEmail.js";
 import { USER_ROLES } from "../constants/index.js";
 import {
   issueTokenPair,
@@ -121,6 +122,9 @@ export const loginUser = async ({ email, password }, req) => {
   if (user && !user.password && user.googleId) {
     throw new ApiError(400, "This account uses Google sign-in. Tap \"Continue with Google\", or use \"Forgot password\" to set a password.");
   }
+  if (user && !user.password && user.role === USER_ROLES.CUSTOMER) {
+    throw new ApiError(400, "This account signs in with an email code. Go back to Sign in and tap \"Send me a code\".");
+  }
   if (!user || !(await user.comparePassword(password))) {
     throw new ApiError(401, "Invalid email or password");
   }
@@ -131,6 +135,86 @@ export const loginUser = async ({ email, password }, req) => {
   await user.save({ validateBeforeSave: false });
 
   return buildSession(user, req);
+};
+
+/* ============================ Password-less email code (customers) ============================ */
+
+const nameFromEmail = (email) => {
+  const base = email.split("@")[0].replace(/[._\-+\d]+/g, " ").trim();
+  const name = base ? base.replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 50) : "";
+  return name.length >= 2 ? name : "Customer";
+};
+
+/* Step 1: email a 6-digit code. Works for new and returning customers;
+   the account is only created once the code is verified. */
+export const sendLoginCodeService = async ({ email }) => {
+  const generic = { message: "We've sent a 6-digit code to your email" };
+
+  const user = await User.findOne({ email });
+  if (user && user.role !== USER_ROLES.CUSTOMER) {
+    throw new ApiError(403, "Staff accounts sign in with a password. Use \"Staff sign-in\".");
+  }
+  if (user && !user.isActive) throw new ApiError(403, "Your account has been blocked. Please contact support.");
+
+  const existing = await EmailLoginCode.findOne({ email });
+  if (existing && Date.now() - existing.lastSentAt.getTime() < RESEND_COOLDOWN_MS) {
+    throw new ApiError(429, "Please wait a minute before requesting another code");
+  }
+
+  const otp = generateOtp();
+  await EmailLoginCode.findOneAndUpdate(
+    { email },
+    { email, codeHash: hashOtp(otp), expiresAt: getOtpExpiry(), attempts: 0, lastSentAt: new Date() },
+    { upsert: true, setDefaultsOnInsert: true }
+  );
+
+  await deliverOtp(sendLoginCodeEmail, email, otp, "Sign-in");
+  return generic;
+};
+
+/* Step 2: check the code, then sign in (creating the account on first use).
+   A brand-new customer without a name gets { needsName: true } and the code
+   stays valid, so the app can ask for their name and send it again. */
+export const verifyLoginCodeService = async ({ email, otp, name }, req) => {
+  const record = await EmailLoginCode.findOne({ email });
+  if (!record) throw new ApiError(400, "No code found. Please request a new one.");
+  if (record.expiresAt < new Date()) throw new ApiError(400, "This code has expired. Please request a new one.");
+  if (record.attempts >= OTP_MAX_ATTEMPTS) throw new ApiError(429, "Too many wrong attempts. Please request a new code.");
+  if (!safeEqual(record.codeHash, hashOtp(otp))) {
+    record.attempts += 1;
+    await record.save();
+    throw new ApiError(400, "That code is not correct");
+  }
+
+  let user = await User.findOne({ email }).select("+password +otp +otpExpiry +otpAttempts");
+  const isNewUser = !user;
+
+  if (isNewUser && !name) return { needsName: true };
+
+  if (user) {
+    if (user.role !== USER_ROLES.CUSTOMER) throw new ApiError(403, "Staff accounts sign in with a password.");
+    if (!user.isActive) throw new ApiError(403, "Your account has been blocked. Please contact support.");
+    if (!user.isVerified) {
+      user.password = undefined;
+      user.isVerified = true;
+      user.otp = undefined;
+      user.otpExpiry = undefined;
+      user.otpAttempts = 0;
+    }
+  } else {
+    user = new User({
+      name: (name || "").trim() || nameFromEmail(email),
+      email,
+      role: USER_ROLES.CUSTOMER,
+      isVerified: true,
+    });
+  }
+
+  user.lastLoginAt = new Date();
+  await user.save();
+  await EmailLoginCode.deleteOne({ _id: record._id });
+
+  return { ...(await buildSession(user, req)), isNewUser };
 };
 
 /* ============================ Continue with Google ============================ */

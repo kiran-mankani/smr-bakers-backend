@@ -6,6 +6,7 @@ import {
   googleAuthValidator,
   verifyOtpValidator,
   emailOnlyValidator,
+  verifyLoginCodeValidator,
   resetPasswordValidator,
   refreshValidator,
   logoutValidator,
@@ -20,6 +21,8 @@ router.post("/signup", authLimiter, signupValidator, validate, auth.signup);
 router.post("/verify-otp", authLimiter, verifyOtpValidator, validate, auth.verifyOtp);
 router.post("/login", authLimiter, loginValidator, validate, auth.login);
 router.post("/google", authLimiter, googleAuthValidator, validate, auth.googleAuth);
+router.post("/email/send-code", authLimiter, emailOnlyValidator, validate, auth.sendLoginCode);
+router.post("/email/verify-code", authLimiter, verifyLoginCodeValidator, validate, auth.verifyLoginCode);
 router.post("/resend-otp", authLimiter, emailOnlyValidator, validate, auth.resendOtp);
 router.post("/forgot-password", authLimiter, emailOnlyValidator, validate, auth.forgotPassword);
 router.post("/reset-password", authLimiter, resetPasswordValidator, validate, auth.resetPassword);

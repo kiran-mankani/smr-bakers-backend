@@ -5,6 +5,8 @@ import {
   verifyOtpService,
   loginUser,
   googleAuthService,
+  sendLoginCodeService,
+  verifyLoginCodeService,
   resendOtpService,
   forgotPasswordService,
   resetPasswordService,
@@ -32,6 +34,17 @@ export const login = asyncHandler(async (req, res) => {
 export const googleAuth = asyncHandler(async (req, res) => {
   const data = await googleAuthService({ idToken: req.body.idToken }, req);
   res.status(200).json(new ApiResponse(200, data, "Signed in with Google"));
+});
+
+export const sendLoginCode = asyncHandler(async (req, res) => {
+  const data = await sendLoginCodeService({ email: req.body.email });
+  res.status(200).json(new ApiResponse(200, data, data.message));
+});
+
+export const verifyLoginCode = asyncHandler(async (req, res) => {
+  const { email, otp, name } = req.body;
+  const data = await verifyLoginCodeService({ email, otp, name }, req);
+  res.status(200).json(new ApiResponse(200, data, data.needsName ? "Tell us your name to finish" : "Signed in"));
 });
 
 export const resendOtp = asyncHandler(async (req, res) => {

@@ -59,12 +59,13 @@ const userSchema = new mongoose.Schema(
       default: "",
       maxlength: 20,
     },
-    /* Optional for accounts created with "Continue with Google" */
+    /* Customers sign in with an email code or Google, so only staff
+       (admin) accounts without Google need a password */
     password: {
       type: String,
       required: [
         function () {
-          return !this.googleId;
+          return this.role !== "customer" && !this.googleId;
         },
         "Password is required",
       ],
@@ -140,7 +141,7 @@ const userSchema = new mongoose.Schema(
 userSchema.index({ createdAt: -1 });
 
 userSchema.pre("save", async function () {
-  if (!this.isModified("password")) return;
+  if (!this.isModified("password") || !this.password) return;
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
   // -1s so a token issued in the same second as the change is still valid
