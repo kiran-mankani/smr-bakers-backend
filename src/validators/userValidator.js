@@ -18,6 +18,11 @@ export const updateProfileValidator = [
   body("notificationPreferences.promotions").optional().isBoolean().toBoolean(),
 ];
 
+export const deleteAccountValidator = [
+  body("password").optional().isString().isLength({ max: 128 }),
+  body("confirmation").isString().trim().equals("DELETE").withMessage("Type DELETE to confirm"),
+];
+
 export const changePasswordValidator = [
   body("oldPassword").isString().notEmpty().withMessage("Current password is required"),
   body("newPassword").isString().matches(STRONG_PASSWORD_REGEX).withMessage(STRONG_PASSWORD_MESSAGE),

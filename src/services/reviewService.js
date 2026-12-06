@@ -7,7 +7,7 @@ import { ORDER_STATUS, RECORD_STATUS } from "../constants/index.js";
 import { isValidObjectId, parsePagination, buildPagination, qs } from "../utils/helpers.js";
 
 /* Recompute and store the product's rating summary */
-const refreshProductRating = async (productId) => {
+export const refreshProductRating = async (productId) => {
   const [agg] = await Review.aggregate([
     { $match: { productId: new mongoose.Types.ObjectId(String(productId)), isVisible: true } },
     { $group: { _id: null, avg: { $avg: "$rating" }, count: { $sum: 1 } } },

@@ -46,8 +46,8 @@ export const getAdminDashboardStats = async () => {
     recentOrders,
     topProductsAgg,
   ] = await Promise.all([
-    User.countDocuments({ role: USER_ROLES.CUSTOMER }),
-    User.countDocuments({ role: USER_ROLES.CUSTOMER, createdAt: { $gte: today } }),
+    User.countDocuments({ role: USER_ROLES.CUSTOMER, deletedAt: null }),
+    User.countDocuments({ role: USER_ROLES.CUSTOMER, deletedAt: null, createdAt: { $gte: today } }),
     Product.countDocuments(),
     Product.countDocuments({ status: "active" }),
     Product.countDocuments({ stock: { $lte: 0 } }),
@@ -149,7 +149,7 @@ export const getSalesReport = async (query = {}) => {
 
 export const listUsers = async (query = {}) => {
   const { page, limit, skip } = parsePagination(query, { defaultLimit: 20 });
-  const filter = {};
+  const filter = { deletedAt: null }; // deleted accounts are anonymous stubs, not customers
 
   const role = qs(query.role);
   if (Object.values(USER_ROLES).includes(role)) filter.role = role;

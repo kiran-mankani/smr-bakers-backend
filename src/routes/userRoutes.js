@@ -3,6 +3,7 @@ import * as user from "../controllers/userController.js";
 import {
   updateProfileValidator,
   changePasswordValidator,
+  deleteAccountValidator,
   createAddressValidator,
   updateAddressValidator,
   addressIdValidator,
@@ -22,6 +23,7 @@ router.get("/profile", user.getMe); // alias kept for the existing frontend
 router.put("/profile", updateProfileValidator, validate, user.updateProfile);
 router.put("/change-password", changePasswordValidator, validate, user.changePassword);
 router.post("/avatar", uploadAvatarImage, user.uploadAvatar);
+router.delete("/me", deleteAccountValidator, validate, user.deleteMe);
 
 /* Saved delivery addresses */
 router.get("/addresses", user.getAddresses);

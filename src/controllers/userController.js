@@ -24,6 +24,10 @@ export const uploadAvatar = asyncHandler(async (req, res) => {
   ok(res, await userService.updateAvatar(req.user._id, req.file.path), "Avatar uploaded");
 });
 
+export const deleteMe = asyncHandler(async (req, res) =>
+  ok(res, await userService.deleteMyAccount(req.user._id, req.body), "Account deleted")
+);
+
 /* ============ Addresses ============ */
 export const getAddresses = asyncHandler(async (req, res) =>
   ok(res, await userService.listAddresses(req.user._id), "Addresses fetched")

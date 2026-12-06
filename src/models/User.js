@@ -86,6 +86,10 @@ const userSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true, index: true },
     blockedReason: { type: String, default: "" },
 
+    /* Set when the customer deletes their account. The record is kept
+       (anonymised) so past orders and payments stay consistent. */
+    deletedAt: { type: Date, default: null, index: true },
+
     /* OTPs — hashed, with brute-force protection */
     otp: { type: String, select: false },
     otpExpiry: { type: Date, select: false },

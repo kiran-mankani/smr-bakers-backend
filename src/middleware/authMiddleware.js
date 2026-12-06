@@ -23,6 +23,7 @@ const resolveUser = async (token) => {
 
   const user = await User.findById(decoded.id).select("+passwordChangedAt");
   if (!user) throw new ApiError(401, "User no longer exists");
+  if (user.deletedAt) throw new ApiError(401, "This account has been deleted.");
   if (!user.isActive) throw new ApiError(403, "Your account has been blocked. Please contact support.");
   if (user.changedPasswordAfter(decoded.iat)) {
     throw new ApiError(401, "Password was changed recently. Please login again.");

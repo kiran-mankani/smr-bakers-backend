@@ -1,4 +1,11 @@
 import User from "../models/User.js";
+import Order from "../models/Order.js";
+import Cart from "../models/Cart.js";
+import Wishlist from "../models/Wishlist.js";
+import Review from "../models/Review.js";
+import Notification from "../models/Notification.js";
+import { ORDER_STATUS, PAYMENT_STATUS, USER_ROLES } from "../constants/index.js";
+import { refreshProductRating } from "./reviewService.js";
 import ApiError from "../utils/ApiError.js";
 import { revokeAllUserTokens } from "../utils/tokenUtils.js";
 import { deleteImagesFromCloudinary } from "../utils/cloudinaryUpload.js";
@@ -160,4 +167,105 @@ export const setDefaultAddress = async (userId, addressId) => {
   ensureSingleDefault(user, addressId);
   await user.save();
   return user.addresses;
+};
+
+/* ============================ Delete account ============================ */
+
+/* Orders still on their way to the customer */
+const OPEN_ORDER_STATUSES = [ORDER_STATUS.PENDING, ORDER_STATUS.CONFIRMED, ORDER_STATUS.PACKED, ORDER_STATUS.OUT_FOR_DELIVERY];
+
+export const DELETE_CONFIRMATION = "DELETE";
+
+/**
+ * Permanently delete the customer's account (Google Play requirement).
+ *
+ * Personal data is erased; the user record itself is kept as an anonymous
+ * stub so existing orders, payments and coupon usage stay consistent for the
+ * store's accounts. The email is freed, so the person can sign up again later.
+ */
+export const deleteMyAccount = async (userId, { password, confirmation } = {}) => {
+  const user = await User.findById(userId).select("+password");
+  if (!user || user.deletedAt) throw new ApiError(404, "User not found");
+  if (user.role === USER_ROLES.ADMIN) throw new ApiError(403, "Admin accounts can't be deleted from the app");
+
+  if (confirmation !== DELETE_CONFIRMATION) throw new ApiError(400, `Type ${DELETE_CONFIRMATION} to confirm`);
+  // Google-only accounts have no password; the typed confirmation is enough for them
+  if (user.password && !(await user.comparePassword(password || ""))) {
+    throw new ApiError(400, "Password is incorrect");
+  }
+
+  const [openOrders, pendingRefunds] = await Promise.all([
+    Order.countDocuments({ userId, orderStatus: { $in: OPEN_ORDER_STATUSES } }),
+    Order.countDocuments({ userId, "payment.status": PAYMENT_STATUS.REFUND_PENDING }),
+  ]);
+  if (openOrders) {
+    throw new ApiError(
+      409,
+      `You have ${openOrders} order${openOrders === 1 ? "" : "s"} in progress. Cancel ${openOrders === 1 ? "it" : "them"} or wait for delivery, then try again.`
+    );
+  }
+  if (pendingRefunds) {
+    throw new ApiError(409, "A refund is still being processed for one of your orders. Please try again once it is completed.");
+  }
+
+  const avatar = user.profile?.profileImage;
+
+  // Remove reviews, then refresh the rating of every product they were on
+  const reviewedProducts = await Review.distinct("productId", { userId });
+  await Promise.all([
+    Review.deleteMany({ userId }),
+    Cart.deleteMany({ userId }),
+    Wishlist.deleteMany({ userId }),
+    Notification.deleteMany({ userId }),
+    revokeAllUserTokens(userId),
+  ]);
+  await Promise.all(reviewedProducts.map((id) => refreshProductRating(id)));
+
+  // Strip contact details from the order history (kept for the store's sales records)
+  await Order.updateMany(
+    { userId },
+    {
+      $set: {
+        "shippingAddress.fullName": "Deleted user",
+        "shippingAddress.phone": "-",
+        "shippingAddress.addressLine": "Removed at customer's request",
+        "shippingAddress.landmark": "",
+        "shippingAddress.postalCode": "",
+      },
+      $unset: { "shippingAddress.location": "" },
+    }
+  );
+
+  // Anonymise the account itself. updateOne skips validators/hooks on purpose.
+  await User.updateOne(
+    { _id: userId },
+    {
+      $set: {
+        name: "Deleted user",
+        email: `deleted-${userId}@deleted.invalid`,
+        phone: "",
+        isActive: false,
+        isVerified: false,
+        deletedAt: new Date(),
+        addresses: [],
+        deviceTokens: [],
+        profile: { profileImage: "", gender: "", bio: "", language: "en" },
+        notificationPreferences: { orderUpdates: false, promotions: false },
+        passwordChangedAt: new Date(),
+      },
+      $unset: {
+        password: "",
+        googleId: "",
+        otp: "",
+        otpExpiry: "",
+        resetOtp: "",
+        resetOtpExpiry: "",
+        lastLoginAt: "",
+        blockedReason: "",
+      },
+    }
+  );
+
+  if (avatar) await deleteImagesFromCloudinary([avatar]).catch(() => {});
+  return { message: "Your account has been deleted." };
 };
