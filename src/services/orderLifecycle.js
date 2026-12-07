@@ -9,6 +9,7 @@ import {
 import { releaseOrderStock } from "./inventoryService.js";
 import { releaseCoupon } from "./couponService.js";
 import { notifyOrderStatus } from "./orderNotifications.js";
+import { stampReceiptInBackground } from "./receiptService.js";
 
 /* =====================================================================
    The ONLY place an order's status changes. Guarantees:
@@ -86,6 +87,9 @@ export const transitionOrder = async (
     );
     if (toStatus === ORDER_STATUS.CANCELLED) await releaseCoupon(updated.couponCode);
   }
+
+  // Existing receipt gets the CANCELLED stamp
+  if (toStatus === ORDER_STATUS.CANCELLED) stampReceiptInBackground(updated);
 
   if (notify) notifyOrderStatus(updated);
   return updated;

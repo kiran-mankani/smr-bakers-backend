@@ -1,6 +1,7 @@
 import asyncHandler from "../utils/asyncHandler.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import * as orderService from "../services/orderService.js";
+import { getReceiptLink } from "../services/receiptService.js";
 
 const ok = (res, data, message, status = 200) => res.status(status).json(new ApiResponse(status, data, message));
 
@@ -21,6 +22,11 @@ export const getMyOrders = asyncHandler(async (req, res) =>
 
 export const getMyOrder = asyncHandler(async (req, res) =>
   ok(res, await orderService.getMyOrderById(req.user._id, req.params.id), "Order fetched")
+);
+
+/* Signed, short-lived link to download the PDF receipt */
+export const receipt = asyncHandler(async (req, res) =>
+  ok(res, await getReceiptLink(req.params.id, { userId: req.user._id }), "Receipt link")
 );
 
 export const cancel = asyncHandler(async (req, res) =>

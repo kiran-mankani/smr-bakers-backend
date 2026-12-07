@@ -51,7 +51,10 @@ export const optionalAuth = asyncHandler(async (req, res, next) => {
   if (token) {
     try {
       req.user = await resolveUser(token);
-    } catch {
+    } catch (err) {
+      // A blocked account must hear about it (the app then signs it out);
+      // any other token problem just means "browse as a guest".
+      if (err?.statusCode === 403) throw err;
       req.user = undefined;
     }
   }

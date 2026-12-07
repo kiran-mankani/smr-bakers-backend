@@ -30,6 +30,12 @@ export const signupValidator = [
     .withMessage("Name is required")
     .isLength({ min: 2, max: 50 })
     .withMessage("Name must be between 2 and 50 characters"),
+  body("phone")
+    .optional({ values: "falsy" })
+    .isString()
+    .customSanitizer((v) => String(v).replace(/[\s-]/g, ""))
+    .matches(PK_PHONE_REGEX)
+    .withMessage("Enter a valid Pakistani mobile number (03XXXXXXXXX)"),
   email(),
   body("password").isString().matches(STRONG_PASSWORD_REGEX).withMessage(STRONG_PASSWORD_MESSAGE),
   body("phone")

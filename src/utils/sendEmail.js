@@ -38,13 +38,13 @@ const verifyEmailConfig = async () => {
 // ============================================================
 // Generic send email
 // ============================================================
-const sendEmail = async ({ to, subject, html }) => {
+const sendEmail = async ({ to, subject, html, attachments }) => {
   const from = `${env.EMAIL_FROM_NAME} <${env.EMAIL_USER}>`;
 
 
   try {
     const transporter = createTransporter();
-    const info = await transporter.sendMail({ from, to, subject, html });
+    const info = await transporter.sendMail({ from, to, subject, html, attachments });
     console.log("✅ Email sent successfully:", info.messageId);
     return info;
   } catch (err) {
@@ -192,6 +192,35 @@ export const sendLoginCodeEmail = async (to, otp) => {
     to,
     subject: `${otp} is your ${env.STORE_NAME} sign-in code`,
     html,
+  });
+};
+
+// ============================================================
+// Order receipt (PDF attached) — customer and admin versions
+// ============================================================
+export const sendReceiptEmail = async ({ to, order, customerName, forAdmin, attachment }) => {
+  const total = `Rs. ${Number(order.total || 0).toLocaleString("en-PK")}`;
+  const title = forAdmin ? `New order ${order.orderNumber}` : "Thank you for your order!";
+  const intro = forAdmin
+    ? `${customerName || order.shippingAddress?.fullName || "A customer"} placed order <strong>${order.orderNumber}</strong> for <strong>${total}</strong> (${String(order.payment?.method || "").toUpperCase()}). The receipt is attached.`
+    : `Hi ${customerName || "there"}, we've received your order <strong>${order.orderNumber}</strong> for <strong>${total}</strong>. Your receipt is attached to this email.`;
+
+  const html = baseTemplate(
+    title,
+    `
+      <h2 style="margin:0 0 8px;font-size:22px;color:#1F2A5C;">${title}</h2>
+      <p style="margin:0 0 16px;font-size:14px;color:#475569;line-height:1.6;">${intro}</p>
+      <p style="margin:0;font-size:13px;color:#64748b;">
+        ${forAdmin ? "Open the admin panel to confirm and process this order." : "You can also download the receipt any time from My orders in the app."}
+      </p>
+    `
+  );
+
+  return sendEmail({
+    to,
+    subject: forAdmin ? `New order ${order.orderNumber} — ${total}` : `Your SMR Bakers receipt — ${order.orderNumber}`,
+    html,
+    attachments: [attachment],
   });
 };
 

@@ -1,5 +1,6 @@
 import { body, param } from "express-validator";
 import { STRONG_PASSWORD_REGEX, STRONG_PASSWORD_MESSAGE, PK_PHONE_REGEX } from "./authValidator.js";
+import { deliveryAreaMessage, isDeliveryCity } from "../utils/deliveryArea.js";
 
 export const updateProfileValidator = [
   body("name").optional().isString().trim().isLength({ min: 2, max: 50 }).withMessage("Name must be 2–50 characters"),
@@ -51,7 +52,14 @@ export const addressRules = (prefix = "", { optional = false, when } = {}) => {
       .withMessage("Enter a valid Pakistani mobile number (03XXXXXXXXX)"),
     required("addressLine", "Address").isString().trim().isLength({ max: 200 }).withMessage("Address cannot exceed 200 characters"),
     f("area").optional().isString().trim().isLength({ max: 80 }),
-    required("city", "City").isString().trim().isLength({ max: 50 }).withMessage("City cannot exceed 50 characters"),
+    required("city", "City")
+      .isString()
+      .trim()
+      .isLength({ max: 50 })
+      .withMessage("City cannot exceed 50 characters")
+      .bail()
+      .custom((city) => isDeliveryCity(city))
+      .withMessage(() => deliveryAreaMessage()),
     f("province").optional().isString().trim().isLength({ max: 50 }),
     f("postalCode").optional({ values: "falsy" }).isString().trim().matches(/^\d{5}$/).withMessage("Postal code must be 5 digits"),
     f("landmark").optional().isString().trim().isLength({ max: 100 }),

@@ -67,6 +67,8 @@ const env = {
   COD_MAX_ORDER_AMOUNT: num(process.env.COD_MAX_ORDER_AMOUNT, 50000),
   /* Unpaid online orders are cancelled (and stock released) after this */
   PAYMENT_TIMEOUT_MINUTES: num(process.env.PAYMENT_TIMEOUT_MINUTES, 30),
+  /* Cities we deliver to, comma separated. Addresses and orders elsewhere are refused. */
+  DELIVERY_CITIES: list(process.env.DELIVERY_CITIES, ["Pano Akil"]),
 
   /* Firebase (push notifications) — base64 of the service-account JSON */
   FIREBASE_SERVICE_ACCOUNT_BASE64: process.env.FIREBASE_SERVICE_ACCOUNT_BASE64,

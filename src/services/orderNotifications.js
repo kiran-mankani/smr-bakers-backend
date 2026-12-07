@@ -1,5 +1,6 @@
 import { notifyUser, notifyAdmins } from "./notificationService.js";
 import { NOTIFICATION_TYPES } from "../constants/index.js";
+import { issueReceiptInBackground } from "./receiptService.js";
 
 /* =====================================================================
    Order-journey messages, in one place so copy is easy to change.
@@ -56,7 +57,10 @@ export const notifyOrderPlaced = (order) => {
     { preference: "orderUpdates" }
   );
 
-  if (isCod) notifyAdminsNewOrder(order);
+  if (isCod) {
+    notifyAdminsNewOrder(order);
+    issueReceiptInBackground(order); // PDF → Cloudinary → emailed to customer + admins
+  }
 };
 
 export const notifyAdminsNewOrder = (order) =>
@@ -89,6 +93,7 @@ export const notifyPaymentSuccess = (order) => {
     data: orderData(order),
   });
   notifyAdminsNewOrder(order);
+  issueReceiptInBackground(order); // online order is real once paid
 };
 
 export const notifyPaymentFailed = (order, reason = "") => {

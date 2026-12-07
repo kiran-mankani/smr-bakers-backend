@@ -143,6 +143,14 @@ const orderSchema = new mongoose.Schema(
     deliveredAt: { type: Date },
     estimatedDeliveryAt: { type: Date },
     adminNote: { type: String, default: "", select: false },
+
+    /* PDF receipt stored privately on Cloudinary (download via signed link) */
+    receipt: {
+      url: { type: String, default: "" },
+      publicId: { type: String, default: "" },
+      cancelled: { type: Boolean, default: false }, // has the CANCELLED stamp
+      generatedAt: { type: Date },
+    },
   },
   { timestamps: true }
 );

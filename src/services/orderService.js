@@ -19,6 +19,7 @@ import {
   qs,
 } from "../utils/helpers.js";
 import { priceItems, summarize } from "./pricingService.js";
+import { deliveryAreaMessage, isDeliveryCity } from "../utils/deliveryArea.js";
 import { reserveStock } from "./inventoryService.js";
 import { consumeCoupon, releaseCoupon } from "./couponService.js";
 import { initiatePayment, isMethodEnabled, getAvailablePaymentMethods } from "./paymentService.js";
@@ -48,6 +49,9 @@ const resolveShippingAddress = (user, { addressId, shippingAddress }) => {
   } else {
     source = user.addresses.find((a) => a.isDefault) || user.addresses[0];
     if (!source) throw new ApiError(400, "Please provide a delivery address");
+  }
+  if (!isDeliveryCity(source.city)) {
+    throw new ApiError(400, `${deliveryAreaMessage()}. Please choose or add an address there.`);
   }
   const out = { country: "Pakistan" };
   for (const k of ADDRESS_FIELDS) if (source[k] !== undefined) out[k] = source[k];

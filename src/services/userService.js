@@ -183,16 +183,14 @@ export const DELETE_CONFIRMATION = "DELETE";
  * stub so existing orders, payments and coupon usage stay consistent for the
  * store's accounts. The email is freed, so the person can sign up again later.
  */
-export const deleteMyAccount = async (userId, { password, confirmation } = {}) => {
-  const user = await User.findById(userId).select("+password");
+export const deleteMyAccount = async (userId, { confirmation } = {}) => {
+  const user = await User.findById(userId);
   if (!user || user.deletedAt) throw new ApiError(404, "User not found");
   if (user.role === USER_ROLES.ADMIN) throw new ApiError(403, "Admin accounts can't be deleted from the app");
 
   if (confirmation !== DELETE_CONFIRMATION) throw new ApiError(400, `Type ${DELETE_CONFIRMATION} to confirm`);
-  // Google-only accounts have no password; the typed confirmation is enough for them
-  if (user.password && !(await user.comparePassword(password || ""))) {
-    throw new ApiError(400, "Password is incorrect");
-  }
+  // No password check: customers sign in with an email code or Google, so most
+  // have no password to type. The signed-in session plus the confirmation is enough.
 
   const [openOrders, pendingRefunds] = await Promise.all([
     Order.countDocuments({ userId, orderStatus: { $in: OPEN_ORDER_STATUSES } }),

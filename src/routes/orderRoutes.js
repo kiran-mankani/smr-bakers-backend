@@ -13,6 +13,7 @@ router.get("/checkout-summary", order.checkoutSummary);
 router.post("/", orderLimiter, createOrderValidator, validate, order.create);
 router.get("/", order.getMyOrders);
 router.get("/:id", orderIdValidator, validate, order.getMyOrder);
+router.get("/:id/receipt", orderIdValidator, validate, order.receipt);
 router.patch("/:id/cancel", cancelOrderValidator, validate, order.cancel);
 router.post("/:id/reorder", orderIdValidator, validate, order.reorder);
 

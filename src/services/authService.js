@@ -175,7 +175,14 @@ export const sendLoginCodeService = async ({ email }) => {
 /* Step 2: check the code, then sign in (creating the account on first use).
    A brand-new customer without a name gets { needsName: true } and the code
    stays valid, so the app can ask for their name and send it again. */
-export const verifyLoginCodeService = async ({ email, otp, name }, req) => {
+/* +923001234567 / 00923001234567 / 3001234567 / 0300-1234567 → 03001234567 */
+const toLocalPhone = (phone = "") =>
+  String(phone)
+    .replace(/[\s-]/g, "")
+    .replace(/^(\+92|0092)/, "0")
+    .replace(/^3/, "03");
+
+export const verifyLoginCodeService = async ({ email, otp, name, phone }, req) => {
   const record = await EmailLoginCode.findOne({ email });
   if (!record) throw new ApiError(400, "No code found. Please request a new one.");
   if (record.expiresAt < new Date()) throw new ApiError(400, "This code has expired. Please request a new one.");
@@ -190,6 +197,8 @@ export const verifyLoginCodeService = async ({ email, otp, name }, req) => {
   const isNewUser = !user;
 
   if (isNewUser && !name) return { needsName: true };
+  // New customers give their mobile number with their name (shown to staff for delivery)
+  if (isNewUser && !phone) throw new ApiError(400, "Please enter your mobile number");
 
   if (user) {
     if (user.role !== USER_ROLES.CUSTOMER) throw new ApiError(403, "Staff accounts sign in with a password.");
@@ -205,6 +214,7 @@ export const verifyLoginCodeService = async ({ email, otp, name }, req) => {
     user = new User({
       name: (name || "").trim() || nameFromEmail(email),
       email,
+      phone: toLocalPhone(phone),
       role: USER_ROLES.CUSTOMER,
       isVerified: true,
     });

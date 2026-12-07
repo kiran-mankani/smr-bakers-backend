@@ -36,6 +36,7 @@ router.get("/config", (req, res) => {
       minOrderAmount: env.MIN_ORDER_AMOUNT,
       codMaxOrderAmount: env.COD_MAX_ORDER_AMOUNT,
       paymentTimeoutMinutes: env.PAYMENT_TIMEOUT_MINUTES,
+      deliveryCities: env.DELIVERY_CITIES,
       paymentMethods: getAvailablePaymentMethods(),
     },
   });

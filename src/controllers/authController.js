@@ -42,8 +42,8 @@ export const sendLoginCode = asyncHandler(async (req, res) => {
 });
 
 export const verifyLoginCode = asyncHandler(async (req, res) => {
-  const { email, otp, name } = req.body;
-  const data = await verifyLoginCodeService({ email, otp, name }, req);
+  const { email, otp, name, phone } = req.body;
+  const data = await verifyLoginCodeService({ email, otp, name, phone }, req);
   res.status(200).json(new ApiResponse(200, data, data.needsName ? "Tell us your name to finish" : "Signed in"));
 });
 
