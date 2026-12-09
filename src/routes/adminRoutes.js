@@ -35,7 +35,7 @@ router.get("/users/:id", admin.getUser);
 router.patch("/users/:id/block", blockUserValidator, validate, admin.blockUser);
 
 /* Orders */
-router.get("/orders", adminOrder.getOrders); // ?status&paymentStatus&paymentMethod&from&to&search
+router.get("/orders", adminOrder.getOrders); // ?status&paymentStatus&paymentMethod&from&to&search&userId
 router.get("/orders/statistics", adminOrder.getOrderStatistics);
 router.get("/orders/:id", orderIdValidator, validate, adminOrder.getOrder);
 router.get("/orders/:id/receipt", orderIdValidator, validate, adminOrder.getReceipt);

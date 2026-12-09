@@ -45,6 +45,10 @@ export const listAllOrders = async (query = {}) => {
     if (to && !isNaN(Date.parse(to))) filter.createdAt.$lte = new Date(to);
   }
 
+  // One customer's orders (admin customer profile)
+  const userId = qs(query.userId);
+  if (userId && isValidObjectId(userId)) filter.userId = userId;
+
   const search = qs(query.search);
   if (search) {
     const rx = { $regex: escapeRegex(search), $options: "i" };

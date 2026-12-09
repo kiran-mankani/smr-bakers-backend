@@ -148,9 +148,8 @@ export const createOrder = async (userId, { addressId, shippingAddress, paymentM
     throw err;
   }
 
-  cart.items = [];
-  cart.couponCode = null;
-  await cart.save();
+  // Atomic update (not cart.save()) so a concurrent cart change can't fail this after the order exists
+  await Cart.updateOne({ _id: cart._id }, { $set: { items: [], couponCode: null }, $inc: { __v: 1 } });
 
   notifyOrderPlaced(order);
 

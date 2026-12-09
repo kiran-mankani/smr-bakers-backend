@@ -35,7 +35,9 @@ const cartSchema = new mongoose.Schema(
     /* Coupon the customer applied in the cart — re-validated at checkout */
     couponCode: { type: String, uppercase: true, trim: true, default: null },
   },
-  { timestamps: true }
+  /* optimisticConcurrency: a save fails with VersionError if another request changed the cart
+     since it was read, so concurrent adds can't both push the same product */
+  { timestamps: true, optimisticConcurrency: true }
 );
 
 const Cart = mongoose.model("Cart", cartSchema);
